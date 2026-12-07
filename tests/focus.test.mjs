@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import { pdfExcerpt, sectionExcerpt, videoExcerpt } from "../extension/focus.mjs";
+const transcript = "[0:04] Early line\n[0:10] First selected\ncontinued line\n[0:59] Last selected\n[1:00] Excluded end";
+assert.equal(videoExcerpt(transcript, "0:10", "1:00"), "[0:10] First selected\ncontinued line\n[0:59] Last selected");
+assert.equal(videoExcerpt("[1:00:00] Hour mark\n[1:20:05] Later", "1:00:00", "1:10:00"), "[1:00:00] Hour mark");
+assert.throws(() => videoExcerpt(transcript, "1:00", "0:10"), /after/);
+assert.throws(() => videoExcerpt(transcript, "0:80", "1:10"), /timestamps/);
+assert.throws(() => videoExcerpt("No markers", "0:00", "0:20"), /timestamps first/);
+const pdf = "[Page 3]\nThird page\n\n[Page 5]\nFifth page\n\n[Page 6]\nSixth page";
+assert.deepEqual(pdfExcerpt(pdf, "3, 5"), {text: "[Page 3]\nThird page\n\n[Page 5]\nFifth page", label: "Pages 3,5"});
+assert.equal(pdfExcerpt(pdf, "4-5"), null);
+assert.equal(pdfExcerpt(pdf, "9"), null);
+assert.throws(() => pdfExcerpt(pdf, ""), /specific PDF pages/);
+const article = "First source passage. ".repeat(370) + "\n\n# Later material\n" + "Second source passage. ".repeat(400);
+const selected = sectionExcerpt(article, "2-3");
+assert.equal(selected.label, "Sections 2–3");
+assert.match(selected.text, /Second source passage/);
+assert.throws(() => sectionExcerpt(article, "999"), /Choose a section/);
